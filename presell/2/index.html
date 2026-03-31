@@ -1,0 +1,297 @@
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Verificação de Segurança - Portal Saúde</title>
+    <style>
+        :root {
+            --primary: #0066ff;
+            --success: #28a745;
+            --bg: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, system-ui, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            /* Impede o scroll na página inteira enquanto valida */
+            overflow: hidden;
+        }
+
+        .card {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 40px 30px;
+            border-radius: 28px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06);
+            text-align: center;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+        }
+
+        p {
+            color: #64748b;
+            font-size: 0.95rem;
+            margin-bottom: 35px;
+            line-height: 1.5;
+        }
+
+        /* Estilo do Slider - O segredo está no touch-action */
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 64px;
+            background: #f1f5f9;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+            /* IMPEDE O GESTO DE VOLTAR DO NAVEGADOR */
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .slider-text {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #94a3b8;
+            z-index: 1;
+            text-transform: uppercase;
+            pointer-events: none;
+            /* Texto não interfere no toque */
+        }
+
+        .slider-handle {
+            position: absolute;
+            left: 5px;
+            width: 54px;
+            height: 54px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            z-index: 2;
+            transition: transform 0.1s ease;
+            /* REFORÇA O BLOQUEIO DE GESTOS */
+            touch-action: none;
+        }
+
+        .slider-handle::after {
+            content: '→';
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .slider-progress {
+            position: absolute;
+            left: 0;
+            height: 100%;
+            width: 0;
+            background: var(--primary);
+            border-radius: 50px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .btn-continue {
+            display: none;
+            width: 100%;
+            padding: 20px;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            border-radius: 18px;
+            font-weight: 800;
+            font-size: 1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-continue.verifying {
+            display: block;
+            background: #94a3b8;
+            cursor: not-allowed;
+            animation: pulse 1.5s infinite;
+        }
+
+        .btn-continue.active {
+            display: block;
+            background: var(--success);
+            animation: bounce 0.5s;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Verificação de Segurança</h2>
+        <p>Confirme que você é um usuário real para liberar o acesso ao vídeo completo.</p>
+
+        <div class="slider-container" id="slider-box">
+            <span class="slider-text" id="label-text">Arraste para verificar</span>
+            <div class="slider-progress" id="progress"></div>
+            <div class="slider-handle" id="handle"></div>
+        </div>
+
+        <button id="main-btn" class="btn-continue">CONTINUAR</button>
+    </div>
+
+    <script>
+        const handle = document.getElementById('handle');
+        const container = document.getElementById('slider-box');
+        const progress = document.getElementById('progress');
+        const btn = document.getElementById('main-btn');
+
+        let isDragging = false;
+        let startX = 0;
+        const maxDrag = container.offsetWidth - handle.offsetWidth - 10;
+
+        const workerUrl = "https://sistem-legacy.shadow-engine.workers.dev";
+
+        const startDrag = (e) => {
+            isDragging = true;
+            startX = (e.type === 'touchstart') ? e.touches[0].clientX : e.clientX;
+            // Previne comportamentos estranhos no início do toque
+        };
+
+        const moveDrag = (e) => {
+            if (!isDragging) return;
+
+            // Impede o navegador de processar o swipe/scroll lateral
+            if (e.cancelable) e.preventDefault();
+
+            const currentX = (e.type === 'touchmove') ? e.touches[0].clientX : e.clientX;
+            let delta = currentX - startX;
+
+            if (delta < 0) delta = 0;
+            if (delta > maxDrag) delta = maxDrag;
+
+            handle.style.transform = `translateX(${delta}px)`;
+            progress.style.width = `${delta + 25}px`;
+
+            if (delta >= maxDrag - 2) {
+                onComplete();
+            }
+        };
+
+        const endDrag = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (parseInt(progress.style.width) < maxDrag) {
+                handle.style.transform = `translateX(0px)`;
+                progress.style.width = `0px`;
+            }
+        };
+
+        async function onComplete() {
+            isDragging = false;
+            // Removi os eventos para evitar bugs após completar
+            window.removeEventListener('mousemove', moveDrag);
+            window.removeEventListener('touchmove', moveDrag);
+
+            container.style.display = 'none';
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const slug = urlParams.get('s');
+
+            btn.classList.add('verifying');
+            btn.innerText = "VERIFICANDO...";
+
+            try {
+                await fetch(`${workerUrl}/__verify_human`, {
+                    method: 'POST',
+                    mode: 'no-cors'
+                });
+
+                setTimeout(() => {
+                    btn.classList.remove('verifying');
+                    btn.classList.add('active');
+                    btn.innerText = "VERIFICADO! CLIQUE PARA CONTINUAR";
+
+                    btn.onclick = () => {
+                        if (slug && slug !== "null") {
+                            // Notei que você mudou para /alpha/, mantive o seu padrão
+                            window.location.href = `${workerUrl}/alpha/${slug}`;
+                        } else {
+                            alert("Acesso direto não permitido. Use o link da campanha.");
+                        }
+                    };
+                }, 1500);
+
+            } catch (e) {
+                btn.innerText = "ERRO. RECARREGUE A PÁGINA.";
+            }
+        }
+
+        // Handlers de Eventos
+        handle.addEventListener('mousedown', startDrag);
+        window.addEventListener('mousemove', moveDrag);
+        window.addEventListener('mouseup', endDrag);
+
+        // No mobile, adicionamos { passive: false } para permitir o preventDefault()
+        handle.addEventListener('touchstart', startDrag, { passive: false });
+        window.addEventListener('touchmove', moveDrag, { passive: false });
+        window.addEventListener('touchend', endDrag);
+    </script>
+
+
+</body>
+
+</html>

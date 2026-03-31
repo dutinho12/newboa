@@ -1,0 +1,188 @@
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Gol de Prêmios</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <!-- Preload dos sons -->
+    <link rel="preload" as="audio" href="assets/music.mp3">
+    <link rel="preload" as="audio" href="assets/reward-sound.mp3">
+    <link rel="preload" as="audio" href="assets/torcida-feliz.mp3">
+    <link rel="preload" as="audio" href="assets/efeito-caixa.mp3">
+    <link rel="preload" as="audio" href="assets/chute-efeito.mp3">
+
+    <!-- CSS EXTERNO -->
+    <link rel="stylesheet" href="css/lemon-d454dad7.css">
+</head>
+
+<body>
+    <div class="app">
+        <!-- TOPO -->
+        <div>
+            <div class="top-bar">
+                <!-- botão voltar AGORA com id -->
+                <button class="icon-button" id="backButton" aria-label="Voltar">
+          <span class="back-icon"><-</span>
+        </button>
+
+                <div class="logo-wrapper">
+                    <img src="images/jogo-area8.webp" alt="Gol de Prêmios">
+                </div>
+
+                <button class="icon-button" id="musicButton" aria-label="Alternar música">
+          <div class="icon-wrapper">
+            <img id="musicIcon" src="images/music-svgrepo-com.svg" alt="Música ligada">
+          </div>
+        </button>
+            </div>
+
+            <section class="balance-card">
+                <div class="balance-main">
+                    <div class="profile-area">
+                        <div class="profile-pic"></div>
+                        <div class="balance-info">
+                            <span class="label-small">Saldo</span>
+                            <span class="balance-value">
+                <span class="currency">R$</span><span id="saldoValor">0</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="min-withdraw">
+                        <span class="label-small">Mínimo R$ 810</span>
+                        <button class="btn-resgatar">Resgatar</button>
+                    </div>
+                </div>
+
+                <div class="balance-footer">
+                    <div class="expires">
+                        <span class="label-small">Expira em</span>
+                        <span class="time-chip" id="hours">00</span>:
+                        <span class="time-chip" id="minutes">16</span>:
+                        <span class="time-chip" id="seconds">38</span>
+                    </div>
+                    <button class="more-link">Mais</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- FRAME DO JOGO -->
+        <div class="game-frame">
+            <div class="game-bg"></div>
+
+            <div class="play-layer">
+                <img id="kickBall" class="kick-ball" src="images/bola-dourada.webp" alt="Bola">
+                <img id="kickLeg" class="kick-leg" src="images/perna-chute.png" alt="Perna chutando">
+
+                <!-- TEXTO DO PRÊMIO -->
+                <div id="rewardFlash" class="reward-flash">
+                    <span class="prefix">+R$</span>
+                    <span id="rewardFlashValue">0</span>
+                </div>
+
+                <!-- HOTSPOT DO CHUTE -->
+                <button id="kickHotspot" class="kick-hotspot" aria-label="Chutar"></button>
+
+                <!-- CONTADOR DE CHANCES -->
+                <div id="shotsCounter" class="shots-counter"></div>
+
+                <!-- HOTSPOTS INVISÍVEIS MAIS CHANCES / QR CODE -->
+                <button id="btnMaisChances" class="hotspot-extra hotspot-extra-left" aria-label="Mais chances"></button>
+                <button id="btnQrCode" class="hotspot-extra hotspot-extra-right" aria-label="QR Code"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRÊMIO -->
+    <section id="two" class="screen" aria-hidden="true">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="popup">
+                <div class="popup-ball-wrapper">
+                    <img src="images/ZjIvEphwedjZ.png" alt="Bola premiada">
+                </div>
+
+                <div class="popup-content">
+                    <div id="modal-title" class="popup-title">Gol de Prêmios</div>
+
+                    <div class="popup-subtext">
+                        Parabéns! Adicionamos
+                        <span class="popup-valor-tiktok">R$ 1.469,00</span> ao seu saldo já podem ser sacados!
+                    </div>
+
+                    <div id="popupValorBig" class="popup-amount-big">
+                        R$ 1.469,00
+                    </div>
+
+                    <div class="popup-expira">
+                        <span class="popup-expira-label">Expira em</span>
+                        <span id="popupTimer" class="popup-expira-time">00 : 14 : 17</span>
+                    </div>
+
+                    <!-- este botão agora vai pra /venda1 -->
+                    <button type="button" class="btn-resgatar-popup" aria-label="Resgatar" data-modal-close="">
+            Resgatar
+          </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL CONVITE / MAIS CHANCES -->
+    <section id="inviteModal" class="screen" aria-hidden="true">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+            <div class="popup invite-popup">
+                <div class="popup-ball-wrapper">
+                    <img src="images/invite-highfive.webp" alt="Convide amigos">
+                </div>
+
+                <button id="btnShareInvite" type="button" class="btn-resgatar-popup">
+            Compartilhar link
+          </button>
+
+                <button type="button" class="invite-close" data-invite-close="">
+            Fechar
+          </button>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- MODAL DO QR CODE (imagem inteira) -->
+    <section id="qrModal" class="screen" aria-hidden="true">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+            <div class="qr-popup-wrapper">
+                <button type="button" class="qr-close" aria-label="Fechar" data-qr-close="">✕</button>
+                <img src="images/qr-popup.webp" alt="Convide amigos para lerem o QR code" class="qr-popup-image">
+            </div>
+        </div>
+    </section>
+
+    <!-- TUTORIAL INICIAL -->
+    <div id="tutorialOverlay" class="tutorial-overlay">
+        <!-- partes escuras (deixam o “buraco” no meio) -->
+        <div class="tutorial-dim tutorial-dim-top"></div>
+        <div class="tutorial-dim tutorial-dim-bottom"></div>
+        <div class="tutorial-dim tutorial-dim-left"></div>
+        <div class="tutorial-dim tutorial-dim-right"></div>
+
+        <!-- card central -->
+        <div class="tutorial-card">
+            <div class="tutorial-card-title">Tutorial</div>
+            <div class="tutorial-card-body">
+                Chute a bola para ganhar recompensas!<br> Indique seus amigos para obter mais chances.
+            </div>
+        </div>
+
+        <!-- retângulo pontilhado -->
+        <div class="tutorial-highlight"></div>
+
+        <!-- mão apontando pro botão CHUTAR -->
+        <img src="images/tutorial-hand.webp" alt="" class="tutorial-hand">
+    </div>
+
+    <!-- JS EXTERNO DO JOGO / LÓGICA -->
+    <script src="js/lemon-e3ad862c.js"></script>
+</body>
+
+</html>
